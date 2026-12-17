@@ -75,6 +75,7 @@ erDiagram
         text birth_year_class
     }
     ```
+    
 
 
     - Dimension Tables (dim_lifters, dim_meets): Surrogate primary keys use GENERATED ALWAYS AS IDENTITY. dim_lifters deduplicates athletes (306,743 rows), while dim_meets (18,203 rows) identifies unique competitions across meet_date, meet_name, federation, meet_country, meet_state, and meet_town so recurring events with identical names/dates (such as Nordic "Klubbstevne" meets) are not collapsed incorrectly.
