@@ -35,3 +35,52 @@ This project evaluates data quality, historical participation trends, geographic
 - `README.md` — project documentation, methodology notes, and link to the interactive Tableau Public dashboards.
 - `powerlifting_data.ipynb` — data quality audit, cleaning logic, grouped aggregations, and export step (`pandas`).
 - `images/` — static screenshots of the 4 Tableau dashboards displayed in this documentation.
+
+
+
+## PostgreSQL Star Schema & Database Design
+To move beyond flat CSV extracts into a structured analytical layer, the project loads raw staging data (`stg_powerlifting`) into a **Star Schema** in PostgreSQL consisting of two dimension tables and one start-level fact table:
+
+```mermaid
+erDiagram
+    dim_lifters ||--o{ fact_results : "lifter_id"
+    dim_meets ||--o{ fact_results : "meet_id"
+
+    dim_lifters {
+        int lifter_id PK
+        text name UK
+        text sex
+        text country
+        text state
+    }
+
+    dim_meets {
+        int meet_id PK
+        date meet_date
+        text meet_name
+        text federation
+        text meet_country
+        text meet_state
+        text meet_town
+    }
+
+    fact_results {
+        int result_id PK
+        int lifter_id FK
+        int meet_id FK
+        text event
+        text equipment
+        numeric bodyweight_kg
+        numeric total_kg
+        text birth_year_class
+    }
+    ```
+
+
+    - Dimension Tables (dim_lifters, dim_meets): Surrogate primary keys use GENERATED ALWAYS AS IDENTITY. dim_lifters deduplicates athletes (306,743 rows), while dim_meets (18,203 rows) identifies unique competitions across meet_date, meet_name, federation, meet_country, meet_state, and meet_town so recurring events with identical names/dates (such as Nordic "Klubbstevne" meets) are not collapsed incorrectly.
+
+
+    - Fact Table (fact_results): Stores one row per lifter start/entry alongside start-level attributes (event, equipment, birth_year_class, bodyweight_kg, attempt/best lifts, total_kg, and score metrics) with FOREIGN KEY constraints referencing dim_lifters and dim_meets (matching stg_powerlifting row counts 1:1 after loading).
+
+
+    - Join & Query Tuning Notes: Because meet_state and meet_town contain NULL values while non-nullable event attributes can use direct equality (=), COALESCE(..., '') is applied specifically to those nullable location columns during fact_results population so PostgreSQL avoids costly IS DISTINCT FROM nested loops and executes efficient Merge Join / Hash Join plans, paired with indexes on foreign keys (lifter_id, meet_id) and ANALYZE statistics refreshes.
