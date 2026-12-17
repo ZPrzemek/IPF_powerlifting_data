@@ -76,11 +76,8 @@ erDiagram
     }
 ```
 
+- Dimension Tables (dim_lifters, dim_meets): Surrogate primary keys use GENERATED ALWAYS AS IDENTITY. dim_lifters deduplicates athletes (306,743 rows), while dim_meets (18,203 rows) identifies unique competitions across meet_date, meet_name, federation, meet_country, meet_state, and meet_town so recurring events with identical names/dates (such as Nordic "Klubbstevne" meets) are not collapsed incorrectly.
 
-    - Dimension Tables (dim_lifters, dim_meets): Surrogate primary keys use GENERATED ALWAYS AS IDENTITY. dim_lifters deduplicates athletes (306,743 rows), while dim_meets (18,203 rows) identifies unique competitions across meet_date, meet_name, federation, meet_country, meet_state, and meet_town so recurring events with identical names/dates (such as Nordic "Klubbstevne" meets) are not collapsed incorrectly.
+- Fact Table (fact_results): Stores one row per lifter start/entry alongside start-level attributes (event, equipment, birth_year_class, bodyweight_kg, attempt/best lifts, total_kg, and score metrics) with FOREIGN KEY constraints referencing dim_lifters and dim_meets (matching stg_powerlifting row counts 1:1 after loading).
 
-
-    - Fact Table (fact_results): Stores one row per lifter start/entry alongside start-level attributes (event, equipment, birth_year_class, bodyweight_kg, attempt/best lifts, total_kg, and score metrics) with FOREIGN KEY constraints referencing dim_lifters and dim_meets (matching stg_powerlifting row counts 1:1 after loading).
-
-
-    - Join & Query Tuning Notes: Because meet_state and meet_town contain NULL values while non-nullable event attributes can use direct equality (=), COALESCE(..., '') is applied specifically to those nullable location columns during fact_results population so PostgreSQL avoids costly IS DISTINCT FROM nested loops and executes efficient Merge Join / Hash Join plans, paired with indexes on foreign keys (lifter_id, meet_id) and ANALYZE statistics refreshes.
+- Join & Query Tuning Notes: Because meet_state and meet_town contain NULL values while non-nullable event attributes can use direct equality (=), COALESCE(..., '') is applied specifically to those nullable location columns during fact_results population so PostgreSQL avoids costly IS DISTINCT FROM nested loops and executes efficient Merge Join / Hash Join plans, paired with indexes on foreign keys (lifter_id, meet_id) and ANALYZE statistics refreshes.
