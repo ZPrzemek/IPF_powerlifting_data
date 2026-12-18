@@ -1,6 +1,6 @@
-# IPF Powerlifting Analysis: Python EDA & Tableau BI Portfolio
+# IPF Powerlifting Analysis: PostgreSQL, Python EDA & Tableau BI Portfolio
 
-End-to-end exploratory data analysis (EDA) and business intelligence project built on International Powerlifting Federation (IPF) meet results from [OpenPowerlifting](https://openpowerlifting.gitlab.io/opl-csv/bulk-csv.html), combining Python data auditing (`pandas`) with a 4-dashboard interactive portfolio on **Tableau Public**.
+End-to-end data analytics and business intelligence project built on International Powerlifting Federation (IPF) meet results from [OpenPowerlifting](https://openpowerlifting.gitlab.io/opl-csv/bulk-csv.html), combining a PostgreSQL star schema (`dim_lifters`, `dim_meets`, `fact_results`), Python data auditing (`pandas`), and a 4-dashboard interactive portfolio on **Tableau Public**.
 
 > **Interactive Tableau Public Portfolio:** [View Interactive Dashboards on Tableau Public](https://public.tableau.com/app/profile/zprzemek/viz/IPFPowerliftingAnalysis2011/TrendoverTime)
 
@@ -81,3 +81,15 @@ erDiagram
 - Fact Table (fact_results): Stores one row per lifter start/entry alongside start-level attributes (event, equipment, birth_year_class, bodyweight_kg, attempt/best lifts, total_kg, and score metrics) with FOREIGN KEY constraints referencing dim_lifters and dim_meets (matching stg_powerlifting row counts 1:1 after loading).
 
 - Join & Query Tuning Notes: Because meet_state and meet_town contain NULL values while non-nullable event attributes can use direct equality (=), COALESCE(..., '') is applied specifically to those nullable location columns during fact_results population so PostgreSQL avoids costly IS DISTINCT FROM nested loops and executes efficient Merge Join / Hash Join plans, paired with indexes on foreign keys (lifter_id, meet_id) and ANALYZE statistics refreshes.
+
+
+
+### Analytical SQL Queries
+
+To demonstrate analytical querying directly on the PostgreSQL Star Schema, the `sql/` directory contains standalone scripts:
+
+- **[`sql/05_top_lifters_dots_benchmarks.sql`](sql/05_top_lifters_dots_benchmarks.sql)** — Ranks the Top 10 lifters per `(sex, equipment)` by normalized `Dots` personal bests (SBD, 2011+) rather than raw `total_kg`. Deduplicates athlete starts via `ROW_NUMBER()` (tie-breakers: `total_kg DESC`, earliest `meet_date ASC`, `result_id ASC`), benchmarks each PB against its `(sex, equipment, meet_year)` cohort average using `AVG() OVER`, and applies `DENSE_RANK()` for fair tie handling.
+
+- **[`sql/06_yearly_dots_distribution.sql`](sql/06_yearly_dots_distribution.sql)** — Annual `Dots` distribution (`AVG`, `PERCENTILE_CONT` median and P90, `MAX`) across `(sex, equipment, age_class, meet_year)` for SBD events.
+
+- **[`sql/07_top_median_growth_2011_2026.sql`](sql/07_top_median_growth_2011_2026.sql)** — Top 5 `(sex, equipment, age_class)` cohorts by median `Dots` percentage growth from 2011 to 2026, pivoted with conditional aggregation and guarded with `NULLIF`.
