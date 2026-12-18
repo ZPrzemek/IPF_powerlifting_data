@@ -35,7 +35,8 @@ This project evaluates data quality, historical participation trends, geographic
 - `README.md` — project documentation, methodology notes, and link to the interactive Tableau Public dashboards.
 - `powerlifting_data.ipynb` — data quality audit, cleaning logic, grouped aggregations, and export step (`pandas`).
 - `images/` — static screenshots of the 4 Tableau dashboards displayed in this documentation.
-
+- `sql_prep/` — PostgreSQL DDL and data-loading scripts (`01`–`04`) building the star schema from staging.
+- `sql_analysis/` — standalone PostgreSQL analytical queries (`05`–`07`) run against the star schema.
 
 
 ## PostgreSQL Star Schema & Database Design
@@ -86,10 +87,10 @@ erDiagram
 
 ### Analytical SQL Queries
 
-To demonstrate analytical querying directly on the PostgreSQL Star Schema, the `sql/` directory contains standalone scripts:
+To demonstrate analytical querying directly on the PostgreSQL Star Schema, the `sql_analysis/` directory contains standalone scripts:
 
-- **[`sql/05_top_lifters_dots_benchmarks.sql`](sql/05_top_lifters_dots_benchmarks.sql)** — Ranks the Top 10 lifters per `(sex, equipment)` by normalized `Dots` personal bests (SBD, 2011+) rather than raw `total_kg`. Deduplicates athlete starts via `ROW_NUMBER()` (tie-breakers: `total_kg DESC`, earliest `meet_date ASC`, `result_id ASC`), benchmarks each PB against its `(sex, equipment, meet_year)` cohort average using `AVG() OVER`, and applies `DENSE_RANK()` for fair tie handling.
+- **[`sql_analysis/05_top_lifters_dots_benchmarks.sql`](sql_analysis/05_top_lifters_dots_benchmarks.sql)** — Ranks the Top 10 lifters per `(sex, equipment)` by normalized `Dots` personal bests (SBD, 2011+) rather than raw `total_kg`. Deduplicates athlete starts via `ROW_NUMBER()` (tie-breakers: `total_kg DESC`, earliest `meet_date ASC`, `result_id ASC`), benchmarks each PB against its `(sex, equipment, meet_year)` cohort average using `AVG() OVER`, and applies `DENSE_RANK()` for fair tie handling.
 
-- **[`sql/06_yearly_dots_distribution.sql`](sql/06_yearly_dots_distribution.sql)** — Annual `Dots` distribution (`AVG`, `PERCENTILE_CONT` median and P90, `MAX`) across `(sex, equipment, age_class, meet_year)` for SBD events.
+- **[`sql_analysis/06_yearly_dots_distribution.sql`](sql_analysis/06_yearly_dots_distribution.sql)** — Annual `Dots` distribution (`AVG`, `PERCENTILE_CONT` median and P90, `MAX`) across `(sex, equipment, age_class, meet_year)` for SBD events.
 
-- **[`sql/07_top_median_growth_2011_2026.sql`](sql/07_top_median_growth_2011_2026.sql)** — Top 5 `(sex, equipment, age_class)` cohorts by median `Dots` percentage growth from 2011 to 2026, pivoted with conditional aggregation and guarded with `NULLIF`.
+- **[`sql_analysis/07_top_median_growth_2011_2026.sql`](sql_analysis/07_top_median_growth_2011_2026.sql)** — Top 5 `(sex, equipment, age_class)` cohorts by median `Dots` percentage growth from 2011 to 2026, pivoted with conditional aggregation and guarded with `NULLIF`.
